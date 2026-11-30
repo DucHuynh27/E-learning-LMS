@@ -62,6 +62,14 @@ export class ApiError extends Error {
   }
 }
 
+function isApiEnvelope(payload: unknown): payload is { data: unknown } {
+  return (
+    typeof payload === "object" &&
+    payload !== null &&
+    Object.hasOwn(payload, "data")
+  );
+}
+
 export async function api<T>(
   path: string,
   token?: string,
@@ -97,5 +105,11 @@ export async function api<T>(
       response.status,
     );
   }
-  return payload?.data as T;
+  if (!isApiEnvelope(payload)) {
+    throw new ApiError(
+      "Phản hồi từ máy chủ LMS không đúng định dạng.",
+      response.status,
+    );
+  }
+  return payload.data as T;
 }

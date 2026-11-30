@@ -21,7 +21,8 @@ function readSession(): Session | null {
   if (!loaded) {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      current = raw ? (JSON.parse(raw) as Session) : null;
+      const parsed: unknown = raw ? JSON.parse(raw) : null;
+      current = isSession(parsed) ? parsed : null;
     } catch {
       current = null;
     }
@@ -30,24 +31,55 @@ function readSession(): Session | null {
   return current;
 }
 
+function isSession(value: unknown): value is Session {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<Session>;
+  return (
+    typeof candidate.accessToken === "string" &&
+    typeof candidate.refreshToken === "string" &&
+    typeof candidate.user?.id === "string" &&
+    typeof candidate.user.fullName === "string" &&
+    typeof candidate.user.email === "string" &&
+    typeof candidate.user.role === "string"
+  );
+}
+
+function notifyListeners(): void {
+  listeners.forEach((listener) => listener());
+}
+
+function handleStorage(event: StorageEvent): void {
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    current = isSession(parsed) ? parsed : null;
+  } catch {
+    current = null;
+  }
+  loaded = true;
+  notifyListeners();
+}
+
 function writeSession(next: Session | null): void {
-  current = next;
+  current = isSession(next) ? next : null;
   loaded = true;
   try {
-    if (next) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    if (current) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     else window.localStorage.removeItem(STORAGE_KEY);
   } catch {
     /* storage có thể bị chặn */
   }
-  listeners.forEach((listener) => listener());
+  notifyListeners();
 }
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  window.addEventListener("storage", listener);
+  if (listeners.size === 1) window.addEventListener("storage", handleStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", listener);
+    if (listeners.size === 0)
+      window.removeEventListener("storage", handleStorage);
   };
 }
 
