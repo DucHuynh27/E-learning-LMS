@@ -64,8 +64,8 @@ Còn ~20h đệm. Nếu trễ: cắt **Realtime** trước, rồi **Certificate*
 - [x] Entity Course/Section/Lesson + migration — `@content` (Huy)
 - [x] CRUD Course/Lesson + phân trang — `@content` (Huy)
 - [x] Entity Enrolment + enroll (chỉ khóa PUBLISHED) — `@content` (Huy)
-- [ ] Test DB riêng cho e2e — skeleton xong (`configureApp`), **DB test riêng chưa** — **(đang làm)** `@qa`
-- [ ] Spike: upload 1 file lên MinIO qua presigned URL — `@media`
+- [x] Test DB riêng cho e2e — DB riêng `lms_e2e` + guard `assertSafeE2eDatabase` — `@qa`
+- [x] Spike: upload 1 file lên MinIO qua presigned URL — `@media` (PR #60)
 
 > **Đã xong ngoài danh sách (nền tảng, trước/đầu Sprint 1):** TypeORM DataSource + migration baseline · CI (lint/unit/e2e) + branch protection · hạ tầng compose (Postgres 5433, Redis, MinIO, Bull Board) · README / TASKLIST / docs / prompt.
 
@@ -81,9 +81,9 @@ Còn ~20h đệm. Nếu trễ: cắt **Realtime** trước, rồi **Certificate*
 - [x] Sửa lỗi snapshot khi đọc/sửa quiz đồng thời, deadline tổng Redis và cache cũ làm tụt trạng thái khoá đã hoàn thành; có test hồi quy — `@learning`
 - [x] Đồng bộ frontend scaffold từ `main`, tách dashboard `/learning` và dùng deadline quiz do PostgreSQL cấp, kiểm tra HTTP/integration cho deadline và lượt không giới hạn — `@learning`
 - [x] Frontend Learning chịu được sessionStorage bị chặn/hết dung lượng và loại dữ liệu lượt thi sai cấu trúc; 17 test frontend — `@learning`
-- [ ] S3Module (MinIO `forcePathStyle`) + UploadsModule — `@media`
-- [ ] MediaModule: lưu metadata + serve presigned GET — `@media`
-- [ ] BullModule.forRootAsync + **1 worker job** (thumbnail hoặc email) — `@media`
+- [x] S3Module (MinIO `forcePathStyle`) + UploadsModule — `@media` (PR #60)
+- [x] MediaModule: lưu metadata + serve presigned GET — `@media` (PR #60)
+- [x] BullModule.forRootAsync + **1 worker job** (thumbnail) — `@media` (PR #60)
 - [x] E2E Learning với Catalog thật: xuất bản, ghi danh, progress, khôi phục và nộp quiz, cấp và tra cứu chứng chỉ — `@learning`
 - [x] Migration khóa ngoại Learning ↔ Catalog, kiểm tra cascade và giữ chứng chỉ đã cấp — `@learning`
 - [ ] Review chính sách xóa từ `@content` + `@lead` và xác nhận nghiệm thu từ `@qa`
@@ -106,7 +106,7 @@ Còn ~20h đệm. Nếu trễ: cắt **Realtime** trước, rồi **Certificate*
 - [x] Q&A: entity QnaThread/QnaPost, migration, REST controller/service, DTO/serializer response và WsGateway (handshake JWT, room theo course) — `@qa` (PR #61)
 - [x] Cứng hoá payload WebSocket Q&A/Notification sang Thread/Post/Notification response DTO, loại bỏ `authorId`, `userId` và identity field lồng nhau — `@qa`
 - [x] Fail closed catalog access: thiếu bảng/schema hoặc lỗi DB không được cấp quyền; course không tồn tại trả 404; chưa enroll trả 403 — `@qa`
-- [ ] Nghiệm thu E2E broadcast/room âm và notification ownership — **(đang làm)** `@qa`
+- [x] Nghiệm thu E2E broadcast/room âm và notification ownership — `@qa` (PR #64/#69)
 - [x] HealthModule (Postgres/Redis/MinIO): implementation + wiring + unit/probe local — `@learning`
 - [x] PostgreSQL health probe dùng chung query đang chờ, giữ hạn response 1 giây và phục hồi sau kết quả muộn; ba regression concurrency/timeout — `@learning`
 - [x] Hardening: rate limit login/quiz, CORS, ẩn field nhạy cảm — `@lead`
@@ -114,17 +114,17 @@ Còn ~20h đệm. Nếu trễ: cắt **Realtime** trước, rồi **Certificate*
   - [x] Rate limit: throttler chạy sau auth (đếm theo tài khoản), `login` 5 (theo email) / `register` 10 / `refresh` 20, `trust proxy` cấu hình, 429 sạch — `@lead`
   - [x] Ẩn field nhạy cảm: `@Exclude` `passwordHash` + test — `@lead`
   - [x] Rate limit route quiz: đọc 30 / start 10 / submit 5 req/60s, đếm theo tài khoản — `@lead` + `@learning` (cần `@learning` review)
-- [ ] e2e toàn hệ + script demo — `@qa`
+- [x] e2e toàn hệ + script demo — `@qa`
   - [x] Happy-path realtime: connect/socket join, tạo thread/post, thread details, notification REST và response JSON không lộ `authorId`/`userId` — `@qa`
   - [x] Payload WebSocket thread/post/notification không lộ `authorId`, `userId` hoặc identity field lồng nhau; join course chưa enroll trả ack false — `@qa`
   - [x] Unit authorization/catalog: course missing 404; catalog unavailable 503; student enrolled/unenrolled; database error fail closed — `@qa`
-  - [ ] Ma trận từ chối: chưa enroll, join course trái quyền, student resolve, thread/notification không tồn tại và notification của người khác — `@qa`
-  - [ ] Chứng minh cleanup/reset database test và test DB riêng thay vì dùng database chung; migrations đã chạy trước E2E — `@qa`
+  - [x] Ma trận từ chối: chưa enroll, join course trái quyền, student resolve, thread/notification không tồn tại và notification của người khác — `@qa` (PR #64/#69)
+  - [x] Chứng minh cleanup/reset database test và test DB riêng thay vì dùng database chung; migrations đã chạy trước E2E — `@qa`
 - [x] Demo Learning riêng: seed/start backend port 3002 và frontend Next.js port 3100, kết nối Auth/Progress/Quiz/Certificate — `@learning`
-- [ ] Mỗi người: viết `docs/<module>.md` giải thích kiến trúc module mình — **cả nhóm**
+- [x] Mỗi người: viết `docs/<module>.md` giải thích kiến trúc module mình — **cả nhóm**
   - [x] Phần Learning: `docs/learning.md`, cập nhật `docs/learning-api.md` và hướng dẫn chạy `frontend/README.md` — `@learning`
   - [x] Phần Auth: cập nhật `docs/auth.md` (hardening CORS/rate limit/serialize) — `@lead`
-  - [ ] Phần Realtime: thay stub `docs/qa-realtime.md` bằng tài liệu kiến trúc/test cụ thể và cập nhật response/WS contract — **(đang làm)** `@qa`
+  - [x] Phần Realtime: `docs/qa-realtime.md` kiến trúc/test và contract response/WS — `@qa`
 - [x] Push origin + bật branch protection — `@lead`
 
 > Cập nhật **2026-11-19** (branch `feat/auth`): hoàn tất phần hardening thuộc `@lead` — CORS (`configureApp` + `CORS_ORIGIN`), rate limit (throttler toàn cục; `login` 5 theo tài khoản, `register` 10, `refresh` 20), `trust proxy` cấu hình qua `TRUST_PROXY` (mặc định tắt), ẩn `passwordHash` (`@Exclude`). Kiểm tra local: `pnpm lint` sạch, **54 test** (unit + integration throttler/trust-proxy/guard-order) qua, `pnpm build` qua, **1 e2e nền tảng** qua. Xử lý các issue review #30–#35 (đã xác minh guard order đúng, chỉ thêm test hồi quy).
@@ -145,3 +145,5 @@ Còn ~20h đệm. Nếu trễ: cắt **Realtime** trước, rồi **Certificate*
 > Cập nhật **2026-11-20**: điền tên thành viên vào bảng handle (Content = Nguyễn Đức Phương Huy, Media = Đậu Xuân Quang, Learning = Phạm Ngọc Minh Quân, QA/Realtime = Bùi Trần Hoàn Mỹ). Đánh dấu hoàn tất phần `@lead`: Hardening (auth #28, rate limit quiz #36, lớp IP trước auth #31, Redis throttler storage #56 — đã merge `main`) và xác nhận required checks của `main` (`lint-and-test`, `e2e`, `frontend`); các issue review #11/#12/#18/#27 và #30–#39 đã đóng.
 
 > Cập nhật **2026-11-25**: Q&A realtime (`@qa`) đã merge `main` qua PR #61 — entity `QnaThread`/`QnaPost`, Notifications, `WsGateway` (room theo course + auth handshake), API thread/post, e2e có test WebSocket và bước chạy migration. Toàn bộ 15 issue review **#41–#55** đã đóng. Catalog/Enrolment (`@content`) đã merge qua PR #62; còn lại Media (PR #60, đang review) và #88 (FK/cascade Learning↔Catalog).
+
+> Cập nhật **2026-12-02**: hoàn tất các mảng còn lại — **Media** (PR #60: S3/MediaModule/BullMQ worker, FK `videos→lessons`, access check `getByLesson`), **admin user management + learning theory** (PR #79), **FK/cascade Learning↔Catalog + quiz recovery** (PR #71), **fix lỗi review MVP** (PR #72: durationSec=0, publish cần lesson published, chuẩn hoá email, race→409, session persist…), **frontend session/envelope** (PR #80). Bộ test hiện tại: **backend 193 unit/integration + 15 e2e**, **frontend 22**. **Không còn issue/PR mở.**
