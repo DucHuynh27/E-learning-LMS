@@ -105,6 +105,10 @@ export async function api<T>(
       response.status,
     );
   }
+  // 204 No Content / body rỗng (vd DELETE) không có envelope — coi như thành công, không trả dữ liệu.
+  if (response.status === 204 || payload === null) {
+    return undefined as T;
+  }
   if (!isApiEnvelope(payload)) {
     throw new ApiError(
       "Phản hồi từ máy chủ LMS không đúng định dạng.",
