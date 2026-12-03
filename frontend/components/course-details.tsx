@@ -8,6 +8,8 @@ import { CourseLogo } from "@/components/course-logo";
 import { Heading } from "@/components/heading";
 import { CourseQuiz } from "@/components/course-quiz";
 import { CertificateCard } from "@/components/certificate-card";
+import { LessonVideo } from "@/components/lesson-video";
+import { QnaSection } from "@/components/qna-section";
 import { useSession } from "@/components/session-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -38,24 +40,6 @@ interface Detail extends CourseSummary {
 interface CourseTracking {
   progress: CourseProgress;
   certificate?: Certificate;
-}
-
-function videoSource(value: string | null) {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    if (url.hostname === "youtu.be") {
-      const id = url.pathname.slice(1);
-      return id ? { kind: "youtube" as const, src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` } : null;
-    }
-    if (url.hostname === "www.youtube.com" || url.hostname === "youtube.com" || url.hostname === "m.youtube.com") {
-      const id = url.pathname === "/watch" ? url.searchParams.get("v") : url.pathname.startsWith("/embed/") ? url.pathname.split("/")[2] : null;
-      return id ? { kind: "youtube" as const, src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` } : null;
-    }
-    return /\.mp4$/i.test(url.pathname) ? { kind: "file" as const, src: url.href } : null;
-  } catch {
-    return null;
-  }
 }
 
 async function readTracking(
@@ -484,24 +468,12 @@ function CourseDetailContent({
                           </section>
                         )}
                         {lesson.type === "VIDEO" && (
-                          <div className="mt-4 overflow-hidden rounded-xl bg-black">
-                            {videoSource(lesson.content)?.kind === "youtube" ? (
-                              <iframe
-                                className="aspect-video w-full"
-                                src={videoSource(lesson.content)?.src}
-                                title={lesson.title}
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                referrerPolicy="strict-origin-when-cross-origin"
-                                allowFullScreen
-                              />
-                            ) : videoSource(lesson.content)?.kind === "file" ? (
-                              <video className="aspect-video w-full" controls preload="metadata" src={videoSource(lesson.content)?.src}>
-                                Trình duyệt không hỗ trợ phát video.
-                              </video>
-                            ) : (
-                              <p className="p-4 text-sm text-white">Video chưa có liên kết hợp lệ.</p>
-                            )}
-                          </div>
+                          <LessonVideo
+                            lessonId={lesson.id}
+                            title={lesson.title}
+                            contentUrl={lesson.content}
+                            session={session}
+                          />
                         )}
                         {lesson.type === "QUIZ" && tracking && (
                           <CourseQuiz lessonId={lesson.id} session={session} />
@@ -512,6 +484,13 @@ function CourseDetailContent({
               </li>
             ))}
           </ul>
+          {session && (tracking || session.user.role !== "STUDENT") && (
+            <QnaSection
+              courseId={course.id}
+              session={session}
+              canResolve={session.user.role !== "STUDENT"}
+            />
+          )}
         </>
       )}
     </>

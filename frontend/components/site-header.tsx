@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { NotificationBell } from "@/components/notification-bell";
 import { useSession } from "@/components/session-provider";
 import { forgetAllAttempts } from "@/lib/learning-state";
 import { canManageCourses } from "@/lib/learning-api";
@@ -43,6 +44,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           {session ? (
             <>
+              <NotificationBell />
               <span className="hidden max-w-32 truncate text-sm text-muted-foreground lg:inline">{session.user.fullName}</span>
               <Button variant="ghost" onClick={() => {
                 forgetAllAttempts(session.user.id);
