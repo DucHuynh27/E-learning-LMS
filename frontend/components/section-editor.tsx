@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { BookOpenText, CircleHelp, Clapperboard, Plus, Sparkles } from "lucide-react";
 import { QuizEditor } from "@/components/quiz-editor";
+import { VideoUpload } from "@/components/video-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/learning-api";
@@ -16,7 +17,7 @@ const lessonTypes = {
 
 const lessonTypeDetails = {
   ARTICLE: "Viết nội dung, khái niệm và ví dụ cho học viên đọc.",
-  VIDEO: "Dán liên kết video để học viên xem ngay trong bài học.",
+  VIDEO: "Tải video lên kho lưu trữ, hoặc dán liên kết video dự phòng.",
   QUIZ: "Tạo câu hỏi và chọn đáp án đúng để chấm tự động.",
 };
 
@@ -195,6 +196,9 @@ function LessonEditor({
             {showQuiz && <QuizEditor lessonId={lesson.id} token={token} />}
           </>
         )}
+        {lesson.type === "VIDEO" && (
+          <VideoUpload lessonId={lesson.id} token={token} />
+        )}
       </div>
     </details>
   );
@@ -231,14 +235,16 @@ function LessonForm({
       setError("Thêm nội dung bài lý thuyết.");
       return;
     }
-    if (type === "VIDEO") {
+    if (type === "VIDEO" && theory) {
       try {
         const videoUrl = new URL(theory);
         if (videoUrl.protocol !== "https:" && videoUrl.protocol !== "http:") {
           throw new Error("Invalid protocol");
         }
       } catch {
-        setError("Nhập liên kết video hợp lệ, bắt đầu bằng https:// hoặc http://.");
+        setError(
+          "Liên kết video phải bắt đầu bằng https:// hoặc http:// (hoặc để trống và tải tệp lên).",
+        );
         return;
       }
     }
@@ -331,16 +337,15 @@ function LessonForm({
       </div>
       {type === "VIDEO" && (
         <label className="grid gap-2 text-sm font-medium">
-          Liên kết video
+          Liên kết video (tuỳ chọn)
           <Input
             name="videoUrl"
             type="url"
-            required
             value={content}
             onChange={(event) => setContent(event.target.value)}
             placeholder="https://www.youtube.com/watch?v=..."
           />
-          <span className="font-normal text-muted-foreground">Dùng liên kết YouTube hoặc URL video MP4 công khai.</span>
+          <span className="font-normal text-muted-foreground">Để trống nếu tải tệp video lên kho lưu trữ. Nếu điền, dùng liên kết YouTube hoặc URL MP4 công khai làm phương án dự phòng.</span>
         </label>
       )}
       {type === "QUIZ" && (

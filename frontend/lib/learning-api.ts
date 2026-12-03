@@ -117,3 +117,190 @@ export async function api<T>(
   }
   return payload.data as T;
 }
+
+export interface PageMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+// ---------------- Q&A (Hỏi đáp) ----------------
+export interface QnaThread {
+  id: string;
+  courseId: string;
+  lessonId?: string | null;
+  title: string;
+  resolved: boolean;
+  createdAt: string;
+}
+export interface QnaPost {
+  id: string;
+  threadId: string;
+  content: string;
+  createdAt: string;
+}
+export interface QnaThreadList {
+  items: QnaThread[];
+  meta: PageMeta;
+}
+export interface QnaThreadDetail {
+  thread: QnaThread;
+  posts: QnaPost[];
+}
+
+export function listThreads(
+  token: string,
+  courseId: string,
+): Promise<QnaThreadList> {
+  return api<QnaThreadList>(
+    `/courses/${encodeURIComponent(courseId)}/threads?limit=50`,
+    token,
+  );
+}
+
+export function createThread(
+  token: string,
+  courseId: string,
+  body: { title: string; lessonId?: string },
+): Promise<QnaThread> {
+  return api<QnaThread>(
+    `/courses/${encodeURIComponent(courseId)}/threads`,
+    token,
+    { method: "POST", body: JSON.stringify(body) },
+  );
+}
+
+export function getThread(
+  token: string,
+  threadId: string,
+): Promise<QnaThreadDetail> {
+  return api<QnaThreadDetail>(
+    `/threads/${encodeURIComponent(threadId)}`,
+    token,
+  );
+}
+
+export function createPost(
+  token: string,
+  threadId: string,
+  content: string,
+): Promise<QnaPost> {
+  return api<QnaPost>(`/threads/${encodeURIComponent(threadId)}/posts`, token, {
+    method: "POST",
+    body: JSON.stringify({ content }),
+  });
+}
+
+export function resolveThread(
+  token: string,
+  threadId: string,
+): Promise<QnaThread> {
+  return api<QnaThread>(
+    `/threads/${encodeURIComponent(threadId)}/resolve`,
+    token,
+    { method: "PATCH" },
+  );
+}
+
+// ---------------- Notifications ----------------
+export interface AppNotification {
+  id: string;
+  type: string;
+  payload: Record<string, unknown>;
+  read: boolean;
+  createdAt: string;
+}
+export interface NotificationList {
+  items: AppNotification[];
+  meta: PageMeta;
+}
+
+export function listNotifications(
+  token: string,
+  read?: boolean,
+): Promise<NotificationList> {
+  const query = read === undefined ? "" : `?read=${read}`;
+  return api<NotificationList>(`/notifications/me${query}`, token);
+}
+
+export function markNotificationRead(
+  token: string,
+  id: string,
+): Promise<AppNotification> {
+  return api<AppNotification>(
+    `/notifications/${encodeURIComponent(id)}/read`,
+    token,
+    { method: "PATCH" },
+  );
+}
+
+// ---------------- Media (video) ----------------
+export type VideoStatus = "PENDING" | "PROCESSING" | "READY" | "FAILED";
+export interface LessonVideo {
+  id: string;
+  lessonId: string;
+  status: VideoStatus;
+  thumbnailKey: string | null;
+  durationSec: number | null;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface VideoUploadTarget {
+  uploadUrl: string;
+  key: string;
+  expiresInSec: number;
+}
+export interface VideoPlayback {
+  url: string;
+  expiresInSec: number;
+}
+
+export function getLessonVideo(
+  token: string,
+  lessonId: string,
+): Promise<LessonVideo | null> {
+  return api<LessonVideo>(
+    `/lessons/${encodeURIComponent(lessonId)}/video`,
+    token,
+  ).catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  });
+}
+
+export function createVideoUploadUrl(
+  token: string,
+  lessonId: string,
+  contentType: string,
+  sizeBytes?: number,
+): Promise<VideoUploadTarget> {
+  return api<VideoUploadTarget>(
+    `/lessons/${encodeURIComponent(lessonId)}/video/upload-url`,
+    token,
+    { method: "POST", body: JSON.stringify({ contentType, sizeBytes }) },
+  );
+}
+
+export function confirmVideoUpload(
+  token: string,
+  lessonId: string,
+  key: string,
+): Promise<LessonVideo> {
+  return api<LessonVideo>(
+    `/lessons/${encodeURIComponent(lessonId)}/video/confirm`,
+    token,
+    { method: "POST", body: JSON.stringify({ key }) },
+  );
+}
+
+export function getVideoPlayback(
+  token: string,
+  videoId: string,
+): Promise<VideoPlayback> {
+  return api<VideoPlayback>(
+    `/videos/${encodeURIComponent(videoId)}/playback`,
+    token,
+  );
+}
