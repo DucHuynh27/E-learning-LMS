@@ -127,6 +127,9 @@ function CourseDetailContent({
     (total, lesson) => total + lesson.durationSec,
     0,
   );
+  // Khóa có phí nhưng chưa thanh toán: khóa nội dung học.
+  const locked =
+    (course?.priceCents ?? 0) > 0 && !!tracking && !tracking.progress.paid;
 
   useEffect(() => {
     if (!token) return;
@@ -519,6 +522,16 @@ function CourseDetailContent({
               issuedAt={tracking.certificate.issuedAt}
             />
           )}
+          {locked && (
+            <div className="site-panel mb-6 flex flex-wrap items-center justify-between gap-3 border-primary/30 bg-primary/[0.04] p-5">
+              <p className="text-sm">
+                Khóa học có phí. Vui lòng thanh toán để mở nội dung bài học.
+              </p>
+              <Button onClick={() => setPaymentOpen(true)}>
+                Thanh toán học phí
+              </Button>
+            </div>
+          )}
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="text-xl font-semibold">Đề cương khóa học</h2>
@@ -560,6 +573,7 @@ function CourseDetailContent({
                           )}
                         </div>
                         {tracking &&
+                          !locked &&
                           (tracking.progress.lessons.find(
                             ({ lessonId }) => lessonId === lesson.id,
                           )?.completed ? (
@@ -581,7 +595,7 @@ function CourseDetailContent({
                               Đánh dấu đã học
                             </Button>
                           ))}
-                        {lesson.type === "ARTICLE" && (
+                        {lesson.type === "ARTICLE" && !locked && (
                           <section className="mt-4 rounded-lg border bg-muted/30 p-4">
                             <h4 className="font-semibold">Lý thuyết</h4>
                             <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
@@ -590,7 +604,7 @@ function CourseDetailContent({
                             </p>
                           </section>
                         )}
-                        {lesson.type === "VIDEO" && (
+                        {lesson.type === "VIDEO" && !locked && (
                           <LessonVideo
                             lessonId={lesson.id}
                             title={lesson.title}
@@ -598,7 +612,7 @@ function CourseDetailContent({
                             session={session}
                           />
                         )}
-                        {lesson.type === "QUIZ" && tracking && (
+                        {lesson.type === "QUIZ" && tracking && !locked && (
                           <CourseQuiz lessonId={lesson.id} session={session} />
                         )}
                       </li>

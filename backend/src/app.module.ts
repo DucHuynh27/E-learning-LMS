@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { IpThrottleGuard } from './common/guards/ip-throttle.guard.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AppDataSource } from './database/data-source.js';
@@ -51,6 +53,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     StreaksModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Chạy trước auth guard (guard module cha chạy trước module con): chặn flood theo IP.
+    { provide: APP_GUARD, useClass: IpThrottleGuard },
+  ],
 })
 export class AppModule {}

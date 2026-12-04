@@ -11,7 +11,10 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
-import { QUIZ_READ_THROTTLE } from '../common/throttling.js';
+import {
+  QUIZ_MANAGE_THROTTLE,
+  QUIZ_READ_THROTTLE,
+} from '../common/throttling.js';
 import { LessonParamsDto } from '../learning/dto/learning-params.dto.js';
 import { Role } from '../user/user.entity.js';
 import { CreateQuizDto } from './dto/create-quiz.dto.js';
@@ -41,6 +44,7 @@ export class QuizzesController {
     return this.quizzes.getManaged(user, params.lessonId);
   }
 
+  @Throttle({ default: QUIZ_MANAGE_THROTTLE })
   @Roles(Role.INSTRUCTOR, Role.ADMIN)
   @Post()
   create(
@@ -51,6 +55,7 @@ export class QuizzesController {
     return this.quizzes.create(user, params.lessonId, dto);
   }
 
+  @Throttle({ default: QUIZ_MANAGE_THROTTLE })
   @Roles(Role.INSTRUCTOR, Role.ADMIN)
   @Put()
   replace(

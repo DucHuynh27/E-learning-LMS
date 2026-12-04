@@ -31,6 +31,7 @@ export class ProgressService {
         lesson.courseId,
         manager,
         true,
+        true,
       );
       const repository = manager.getRepository(LessonProgress);
       const previous = await repository.findOneBy({

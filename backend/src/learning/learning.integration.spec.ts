@@ -53,7 +53,7 @@ describe(
       // These tables model only the published Catalog contract; production Catalog is owned by @content.
       await source.query(`
         CREATE TABLE "users" ("id" uuid PRIMARY KEY);
-        CREATE TABLE "courses" ("id" uuid PRIMARY KEY, "instructorId" uuid REFERENCES "users"("id") ON DELETE CASCADE, "status" text NOT NULL);
+        CREATE TABLE "courses" ("id" uuid PRIMARY KEY, "instructorId" uuid REFERENCES "users"("id") ON DELETE CASCADE, "status" text NOT NULL, "priceCents" integer NOT NULL DEFAULT 0);
         CREATE TABLE "sections" ("id" uuid PRIMARY KEY, "courseId" uuid REFERENCES "courses"("id") ON DELETE CASCADE, "position" integer NOT NULL);
         CREATE TABLE "lessons" ("id" uuid PRIMARY KEY, "sectionId" uuid REFERENCES "sections"("id") ON DELETE CASCADE, "position" integer NOT NULL, "durationSec" integer NOT NULL, "isPublished" boolean NOT NULL);
         CREATE TABLE "enrolments" ("id" uuid PRIMARY KEY, "userId" uuid REFERENCES "users"("id") ON DELETE CASCADE, "courseId" uuid REFERENCES "courses"("id") ON DELETE CASCADE,
