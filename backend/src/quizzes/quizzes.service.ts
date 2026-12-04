@@ -36,6 +36,16 @@ export class QuizzesService {
         !(user.role === Role.INSTRUCTOR && user.userId === lesson.instructorId)
       )
         this.catalog.assertPublished(lesson);
+      // Học viên phải có ghi danh (và đã thanh toán nếu khóa có phí) mới đọc được quiz.
+      if (user.role === Role.STUDENT) {
+        await this.catalog.enrolment(
+          user.userId,
+          lesson.courseId,
+          manager,
+          false,
+          true,
+        );
+      }
       const quiz = await this.forLesson(manager, lesson.id);
       return this.response(manager, quiz);
     });

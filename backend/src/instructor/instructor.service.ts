@@ -1,7 +1,10 @@
 import { Injectable, Inject, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import ExcelJS from 'exceljs';
 import { Role } from '../user/user.entity.js';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
+
+const ENROLMENT_STATUSES = ['ACTIVE', 'COMPLETED', 'EXPIRED'] as const;
 
 export interface CourseStudent {
   userId: string;
@@ -159,6 +162,92 @@ export class InstructorService {
     };
 
     return { ...base, avgBestScore: scores[0]?.avgBestScore ?? null };
+  }
+
+  async updateStatus(
+    courseId: string,
+    studentId: string,
+    status: string,
+    user: AuthenticatedUser,
+  ): Promise<CourseStudent> {
+    await this.assertCourseManager(courseId, user);
+    if (!ENROLMENT_STATUSES.includes(status as (typeof ENROLMENT_STATUSES)[number])) {
+      throw new ForbiddenException('Invalid enrolment status');
+    }
+
+    const updated = await this.source.query<{ userId: string }[]>(
+      'UPDATE "enrolments" SET "status" = $1 WHERE "courseId" = $2 AND "userId" = $3 RETURNING "userId"',
+      [status, courseId, studentId],
+    );
+    if (updated.length === 0) {
+      throw new NotFoundException('Student not found in this course');
+    }
+
+    const rows = await this.source.query<CourseStudent[]>(
+      `${this.studentSelect} WHERE e."courseId" = $1 AND e."userId" = $2`,
+      [courseId, studentId],
+    );
+    return rows[0];
+  }
+
+  async removeEnrolment(
+    courseId: string,
+    studentId: string,
+    user: AuthenticatedUser,
+  ): Promise<void> {
+    await this.assertCourseManager(courseId, user);
+    const removed = await this.source.query<{ userId: string }[]>(
+      'DELETE FROM "enrolments" WHERE "courseId" = $1 AND "userId" = $2 RETURNING "userId"',
+      [courseId, studentId],
+    );
+    if (removed.length === 0) {
+      throw new NotFoundException('Student not found in this course');
+    }
+  }
+
+  async exportXlsx(courseId: string, user: AuthenticatedUser): Promise<Buffer> {
+    await this.assertCourseManager(courseId, user);
+    const items = await this.source.query<CourseStudent[]>(
+      `${this.studentSelect} WHERE e."courseId" = $1 ORDER BY e."enrolledAt" DESC`,
+      [courseId],
+    );
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Học viên');
+    sheet.columns = [
+      { header: 'Họ tên', key: 'fullName', width: 24 },
+      { header: 'Email', key: 'email', width: 28 },
+      { header: 'Trạng thái', key: 'status', width: 14 },
+      { header: 'Tiến độ (%)', key: 'progressPct', width: 12 },
+      { header: 'Đã thanh toán', key: 'paid', width: 14 },
+      { header: 'Điểm cao nhất', key: 'bestScore', width: 14 },
+      { header: 'Số lần thi', key: 'attempts', width: 12 },
+      { header: 'Nộp gần nhất', key: 'lastSubmittedAt', width: 22 },
+      { header: 'Ghi danh lúc', key: 'enrolledAt', width: 22 },
+      { header: 'Hoàn thành lúc', key: 'completedAt', width: 22 },
+    ];
+
+    const iso = (value: Date | null) =>
+      value ? new Date(value).toISOString() : '';
+
+    for (const s of items) {
+      sheet.addRow({
+        fullName: s.fullName,
+        email: s.email,
+        status: s.status,
+        progressPct: s.progressPct,
+        paid: s.paid ? 'Có' : 'Không',
+        bestScore: s.bestScore ?? '',
+        attempts: s.attempts,
+        lastSubmittedAt: iso(s.lastSubmittedAt),
+        enrolledAt: iso(s.enrolledAt),
+        completedAt: iso(s.completedAt),
+      });
+    }
+    sheet.getRow(1).font = { bold: true };
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
   }
 
   private csvCell(value: string | number | boolean | null | undefined): string {

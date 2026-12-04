@@ -127,9 +127,9 @@ function CourseDetailContent({
     (total, lesson) => total + lesson.durationSec,
     0,
   );
-  // Khóa có phí nhưng chưa thanh toán: khóa nội dung học.
-  const locked =
-    (course?.priceCents ?? 0) > 0 && !!tracking && !tracking.progress.paid;
+  // Khóa có phí mà chưa thanh toán (kể cả chưa ghi danh): khoá nội dung học.
+  const paidRequired = (course?.priceCents ?? 0) > 0;
+  const locked = paidRequired && tracking?.progress.paid !== true;
 
   useEffect(() => {
     if (!token) return;
@@ -522,7 +522,7 @@ function CourseDetailContent({
               issuedAt={tracking.certificate.issuedAt}
             />
           )}
-          {locked && (
+          {paidRequired && tracking && !tracking.progress.paid && (
             <div className="site-panel mb-6 flex flex-wrap items-center justify-between gap-3 border-primary/30 bg-primary/[0.04] p-5">
               <p className="text-sm">
                 Khóa học có phí. Vui lòng thanh toán để mở nội dung bài học.

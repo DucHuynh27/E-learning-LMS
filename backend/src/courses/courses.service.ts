@@ -1,11 +1,12 @@
 import {
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, QueryFailedError, Repository } from 'typeorm';
+import { DataSource, In, QueryFailedError, Repository } from 'typeorm';
 import { Course, CourseStatus } from './course.entity.js';
 import { Section } from '../sections/section.entity.js';
 import { Lesson } from '../lessons/lesson.entity.js';
@@ -34,6 +35,7 @@ export class CoursesService {
     @InjectRepository(Lesson)
     private readonly lessonRepo: Repository<Lesson>,
     private readonly wsGateway: WsGateway,
+    @Inject(DataSource) private readonly source: DataSource,
   ) {}
 
   async create(
@@ -155,15 +157,38 @@ export class CoursesService {
       throw new NotFoundException('Course not found');
     }
 
+    // Khóa có phí mà người xem chưa thanh toán (không phải chủ/Admin): ẩn nội dung bài đọc.
+    const locked =
+      !isAdmin &&
+      !isOwner &&
+      course.priceCents > 0 &&
+      !(await this.hasPaidEnrolment(course.id, user?.userId));
+
     const sections = (course.sections ?? []).map((section) => ({
       ...toSectionResponse(section),
-      lessons: (section.lessons ?? []).map(toLessonResponse),
+      lessons: (section.lessons ?? []).map((lesson) => {
+        const response = toLessonResponse(lesson);
+        return locked ? { ...response, content: null } : response;
+      }),
     }));
 
     return {
       ...toCourseResponse(course),
       sections,
     };
+  }
+
+  private async hasPaidEnrolment(
+    courseId: string,
+    userId?: string,
+  ): Promise<boolean> {
+    if (!userId) return false;
+    const rows = await this.source.query<{ paid: boolean }[]>(
+      `SELECT ("paidAt" IS NOT NULL) AS paid FROM "enrolments"
+        WHERE "userId" = $1 AND "courseId" = $2 AND "status" IN ('ACTIVE', 'COMPLETED')`,
+      [userId, courseId],
+    );
+    return rows[0]?.paid === true;
   }
 
   async update(

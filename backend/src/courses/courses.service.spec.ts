@@ -3,7 +3,7 @@ import { CoursesService } from './courses.service.js';
 import { Course, CourseStatus } from './course.entity.js';
 import { Role } from '../user/user.entity.js';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import type { Repository } from 'typeorm';
+import type { DataSource, Repository } from 'typeorm';
 import type { Section } from '../sections/section.entity.js';
 import type { Lesson } from '../lessons/lesson.entity.js';
 import type { WsGateway } from '../realtime/ws.gateway.js';
@@ -71,6 +71,7 @@ describe('CoursesService', () => {
       sectionRepo as Repository<Section>,
       lessonRepo as Repository<Lesson>,
       { emitToCourse: vi.fn().mockResolvedValue(undefined) } as unknown as WsGateway,
+      { query: vi.fn().mockResolvedValue([]) } as unknown as DataSource,
     );
   });
 

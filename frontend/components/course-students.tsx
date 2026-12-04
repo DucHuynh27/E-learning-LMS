@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/learning-api";
@@ -35,15 +35,15 @@ interface StudentsPage {
   meta: { page: number; limit: number; total: number; totalPages: number };
 }
 
-function formatDate(value: string | null): string {
-  return value ? new Date(value).toLocaleDateString("vi-VN") : "—";
-}
-
 const statusLabels: Record<string, string> = {
   ACTIVE: "Đang học",
   COMPLETED: "Hoàn thành",
   EXPIRED: "Hết hạn",
 };
+
+function formatDate(value: string | null): string {
+  return value ? new Date(value).toLocaleDateString("vi-VN") : "—";
+}
 
 export function CourseStudents({
   courseId,
@@ -55,6 +55,7 @@ export function CourseStudents({
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
+  const [revision, setRevision] = useState(0);
   const [data, setData] = useState<StudentsPage>();
   const [analytics, setAnalytics] = useState<CourseAnalytics>();
   const [error, setError] = useState("");
@@ -73,12 +74,14 @@ export function CourseStudents({
       })
       .catch((caught: unknown) => {
         if (active)
-          setError(caught instanceof Error ? caught.message : "Không tải được học viên.");
+          setError(
+            caught instanceof Error ? caught.message : "Không tải được học viên.",
+          );
       });
     return () => {
       active = false;
     };
-  }, [courseId, page, search, token]);
+  }, [courseId, page, search, revision, token]);
 
   useEffect(() => {
     let active = true;
@@ -92,27 +95,57 @@ export function CourseStudents({
     return () => {
       active = false;
     };
-  }, [courseId, token]);
+  }, [courseId, revision, token]);
 
-  async function exportCsv() {
+  async function exportFile(format: "csv" | "xlsx") {
     if (busy) return;
     setBusy(true);
     try {
-      const response = await fetch(`/api/courses/${courseId}/students/export`, {
-        headers: { authorization: `Bearer ${token}` },
-      });
-      if (!response.ok) throw new ApiError("Không xuất được file.", response.status);
+      const response = await fetch(
+        `/api/courses/${courseId}/students/export?format=${format}`,
+        { headers: { authorization: `Bearer ${token}` } },
+      );
+      if (!response.ok)
+        throw new ApiError("Không xuất được file.", response.status);
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `hoc-vien-${courseId}.csv`;
+      link.download = `hoc-vien-${courseId}.${format}`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Không xuất được file.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function changeStatus(userId: string, status: string) {
+    try {
+      await api(`/courses/${courseId}/students/${userId}`, token, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+      setRevision((current) => current + 1);
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Không đổi được trạng thái.",
+      );
+    }
+  }
+
+  async function removeStudent(userId: string, fullName: string) {
+    if (!window.confirm(`Xoá ${fullName} khỏi khóa học?`)) return;
+    try {
+      await api(`/courses/${courseId}/students/${userId}`, token, {
+        method: "DELETE",
+      });
+      setRevision((current) => current + 1);
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Không xoá được học viên.",
+      );
     }
   }
 
@@ -125,10 +158,24 @@ export function CourseStudents({
             Theo dõi ai đang học, tiến độ và kết quả quiz của khóa học này.
           </p>
         </div>
-        <Button variant="outline" disabled={busy} onClick={exportCsv}>
-          <Download className="size-4" aria-hidden="true" />
-          {busy ? "Đang xuất…" : "Xuất CSV"}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => exportFile("csv")}
+          >
+            <Download className="size-4" aria-hidden="true" />
+            CSV
+          </Button>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => exportFile("xlsx")}
+          >
+            <Download className="size-4" aria-hidden="true" />
+            Excel
+          </Button>
+        </div>
       </div>
 
       {analytics && (
@@ -188,7 +235,7 @@ export function CourseStudents({
 
       {data && data.items.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left text-sm">
+          <table className="w-full min-w-[52rem] text-left text-sm">
             <thead>
               <tr className="border-b text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="py-2 pr-3">Học viên</th>
@@ -198,6 +245,7 @@ export function CourseStudents({
                 <th className="py-2 pr-3">Điểm cao nhất</th>
                 <th className="py-2 pr-3">Lượt thi</th>
                 <th className="py-2 pr-3">Nộp gần nhất</th>
+                <th className="py-2 pr-3">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -210,7 +258,20 @@ export function CourseStudents({
                     </span>
                   </td>
                   <td className="py-2 pr-3">
-                    {statusLabels[student.status] ?? student.status}
+                    <select
+                      aria-label={`Trạng thái của ${student.fullName}`}
+                      className="h-8 rounded-lg border border-input bg-background px-2 text-xs"
+                      value={student.status}
+                      onChange={(event) =>
+                        changeStatus(student.userId, event.target.value)
+                      }
+                    >
+                      {Object.entries(statusLabels).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
                   </td>
                   <td className="py-2 pr-3">{student.progressPct}%</td>
                   <td className="py-2 pr-3">
@@ -233,6 +294,19 @@ export function CourseStudents({
                   <td className="py-2 pr-3">{student.attempts}</td>
                   <td className="py-2 pr-3">
                     {formatDate(student.lastSubmittedAt)}
+                  </td>
+                  <td className="py-2 pr-3">
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      aria-label={`Xoá ${student.fullName} khỏi khóa học`}
+                      onClick={() =>
+                        removeStudent(student.userId, student.fullName)
+                      }
+                    >
+                      <Trash2 className="size-3.5" aria-hidden="true" />
+                      Xoá
+                    </Button>
                   </td>
                 </tr>
               ))}

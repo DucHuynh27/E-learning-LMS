@@ -77,15 +77,23 @@ export class MediaAccessService {
   }
 
   private async assertEnrolled(courseId: string, userId: string): Promise<void> {
-    const enrollments = await this.dataSource.query<{ id: string }[]>(
-      `SELECT e."id"
+    const enrollments = await this.dataSource.query<
+      { id: string; paid: boolean; priceCents: number }[]
+    >(
+      `SELECT e."id", (e."paidAt" IS NOT NULL) AS paid, c."priceCents" AS "priceCents"
        FROM "enrolments" e
+       INNER JOIN "courses" c ON c."id" = e."courseId"
        WHERE e."courseId" = $1 AND e."userId" = $2 AND e."status" IN ('ACTIVE', 'COMPLETED')
        LIMIT 1`,
       [courseId, userId],
     );
-    if (enrollments.length === 0) {
+    const enrolment = enrollments[0];
+    if (!enrolment) {
       throw new ForbiddenException('An active enrollment is required');
+    }
+    // Khóa có phí mà chưa thanh toán thì không cho xem/tải video.
+    if (enrolment.priceCents > 0 && !enrolment.paid) {
+      throw new ForbiddenException('Course payment required');
     }
   }
 
