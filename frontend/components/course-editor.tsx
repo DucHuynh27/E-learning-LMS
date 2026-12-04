@@ -7,6 +7,7 @@ import { CourseLogo } from "@/components/course-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/learning-api";
+import { toCents, toVnd } from "@/lib/format";
 import { managementError } from "@/lib/course-authoring";
 import { SectionEditor, type CourseSection } from "@/components/section-editor";
 
@@ -49,7 +50,7 @@ export function CourseForm({
   );
   const [paid, setPaid] = useState((course?.priceCents ?? 0) > 0);
   const [priceInput, setPriceInput] = useState(
-    course?.priceCents ? String(course.priceCents) : "",
+    course?.priceCents ? String(toVnd(course.priceCents)) : "",
   );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -58,7 +59,7 @@ export function CourseForm({
     const fields = new FormData(event.currentTarget);
     const title = String(fields.get("title")).trim();
     const slug = course ? String(fields.get("slug")).trim() : undefined;
-    const priceCents = paid ? Number(priceInput) : 0;
+    const priceVnd = paid ? Number(priceInput) : 0;
     if (!title) {
       setError("Nhập tên khóa học.");
       return;
@@ -76,11 +77,8 @@ export function CourseForm({
         return;
       }
     }
-    if (
-      paid &&
-      (!Number.isSafeInteger(priceCents) || priceCents <= 0)
-    ) {
-      setError("Nhập mức học phí lớn hơn 0.");
+    if (paid && (!Number.isSafeInteger(priceVnd) || priceVnd <= 0)) {
+      setError("Nhập mức học phí (VNĐ) lớn hơn 0.");
       return;
     }
     setBusy(true);
@@ -89,7 +87,7 @@ export function CourseForm({
       await onSave({
         title,
         description: String(fields.get("description")).trim(),
-        priceCents,
+        priceCents: paid ? toCents(priceVnd) : 0,
         thumbnailKey: thumbnailUrl.trim() || null,
         slug,
       });
@@ -184,13 +182,13 @@ export function CourseForm({
         </div>
         {paid ? (
           <label className="grid max-w-64 gap-2 text-sm font-medium">
-            Mức học phí (cent)
+            Mức học phí (VNĐ)
             <Input
-              name="priceCents"
+              name="priceVnd"
               type="number"
               required
               min={1}
-              max={2147483647}
+              max={21474836}
               step={1}
               value={priceInput}
               onChange={(event) => setPriceInput(event.target.value)}

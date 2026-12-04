@@ -27,6 +27,15 @@ export class EnrolmentsController {
     return this.enrolmentsService.enroll(courseId, user);
   }
 
+  @Post('courses/:courseId/enroll/pay')
+  @Roles(Role.STUDENT)
+  async pay(
+    @Param('courseId', ParseUUIDPipe) courseId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<EnrolmentResponse> {
+    return this.enrolmentsService.markPaid(courseId, user);
+  }
+
   @Get('enrolments/me')
   async findMyEnrolments(
     @CurrentUser() user: AuthenticatedUser,

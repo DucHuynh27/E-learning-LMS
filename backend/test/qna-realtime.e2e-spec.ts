@@ -93,6 +93,7 @@ describe('Realtime & QnA (e2e)', () => {
           "progressPct" integer NOT NULL DEFAULT 0,
           "enrolledAt" timestamptz NOT NULL DEFAULT now(),
           "completedAt" timestamptz,
+          "paidAt" timestamptz,
           UNIQUE ("userId", "courseId")
         )
       `);

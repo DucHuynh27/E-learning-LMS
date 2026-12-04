@@ -59,6 +59,10 @@ export class Enrolment {
   @Column({ type: 'timestamptz', nullable: true })
   completedAt?: Date | null;
 
+  // Thời điểm học viên thanh toán học phí; null = chưa thanh toán (khóa miễn phí luôn null).
+  @Column({ type: 'timestamptz', nullable: true })
+  paidAt?: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

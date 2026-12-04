@@ -6,6 +6,7 @@ import { ConflictException, ForbiddenException, NotFoundException } from '@nestj
 import type { Repository } from 'typeorm';
 import type { Section } from '../sections/section.entity.js';
 import type { Lesson } from '../lessons/lesson.entity.js';
+import type { WsGateway } from '../realtime/ws.gateway.js';
 
 describe('CoursesService', () => {
   let service: CoursesService;
@@ -69,6 +70,7 @@ describe('CoursesService', () => {
       courseRepo as Repository<Course>,
       sectionRepo as Repository<Section>,
       lessonRepo as Repository<Lesson>,
+      { emitToCourse: vi.fn().mockResolvedValue(undefined) } as unknown as WsGateway,
     );
   });
 

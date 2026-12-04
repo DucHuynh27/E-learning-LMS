@@ -26,6 +26,7 @@ export interface LearningEnrolment {
   id: string;
   status: string;
   progressPct: number;
+  paidAt: Date | null;
 }
 
 export interface CourseLessonProgressRow {
@@ -120,6 +121,7 @@ export class CatalogAccess {
         'e.id AS "id"',
         'e.status AS "status"',
         'e.progressPct AS "progressPct"',
+        'e."paidAt" AS "paidAt"',
       ])
       .where('e.userId = :userId AND e.courseId = :courseId', {
         userId,

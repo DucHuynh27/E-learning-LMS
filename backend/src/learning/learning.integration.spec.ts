@@ -57,7 +57,7 @@ describe(
         CREATE TABLE "sections" ("id" uuid PRIMARY KEY, "courseId" uuid REFERENCES "courses"("id") ON DELETE CASCADE, "position" integer NOT NULL);
         CREATE TABLE "lessons" ("id" uuid PRIMARY KEY, "sectionId" uuid REFERENCES "sections"("id") ON DELETE CASCADE, "position" integer NOT NULL, "durationSec" integer NOT NULL, "isPublished" boolean NOT NULL);
         CREATE TABLE "enrolments" ("id" uuid PRIMARY KEY, "userId" uuid REFERENCES "users"("id") ON DELETE CASCADE, "courseId" uuid REFERENCES "courses"("id") ON DELETE CASCADE,
-          "status" text NOT NULL DEFAULT 'ACTIVE', "progressPct" integer NOT NULL DEFAULT 0, "completedAt" timestamptz, UNIQUE ("userId", "courseId"));
+          "status" text NOT NULL DEFAULT 'ACTIVE', "progressPct" integer NOT NULL DEFAULT 0, "completedAt" timestamptz, "paidAt" timestamptz, UNIQUE ("userId", "courseId"));
       `);
       await source.runMigrations({ transaction: 'all' });
       const catalog = new CatalogAccess(source);
@@ -278,6 +278,7 @@ describe(
       await source.query('UPDATE "lessons" SET "isPublished" = false');
       expect(await progress.course(student, courseId)).toEqual({
         progressPct: 0,
+        paid: false,
         lessons: [],
       });
       expect(await certificates.mine(student.userId)).toHaveLength(0);

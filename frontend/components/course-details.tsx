@@ -9,9 +9,12 @@ import { Heading } from "@/components/heading";
 import { CourseQuiz } from "@/components/course-quiz";
 import { CertificateCard } from "@/components/certificate-card";
 import { LessonVideo } from "@/components/lesson-video";
+import { PaymentDialog } from "@/components/payment-dialog";
 import { QnaSection } from "@/components/qna-section";
 import { useSession } from "@/components/session-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { formatVnd } from "@/lib/format";
+import { useCourseRealtime } from "@/lib/use-course-realtime";
 import {
   api,
   ApiError,
@@ -110,6 +113,9 @@ function CourseDetailContent({
   const [tracking, setTracking] = useState<CourseTracking | null>();
   const [trackingError, setTrackingError] = useState("");
   const [revision, setRevision] = useState(0);
+  const [courseRevision, setCourseRevision] = useState(0);
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [toast, setToast] = useState("");
   const isDemo = courseId === demoCourse.id;
   const canLearn =
     session?.user.role === "STUDENT" && course?.status === "PUBLISHED";
@@ -140,7 +146,7 @@ function CourseDetailContent({
     return () => {
       active = false;
     };
-  }, [courseId, token]);
+  }, [courseId, token, courseRevision]);
 
   useEffect(() => {
     if (!token || !canLearn) return;
@@ -170,13 +176,59 @@ function CourseDetailContent({
     };
   }, [canLearn, courseId, onProgress, revision, token]);
 
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(""), 5000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Giảng viên đổi nội dung → tự tải lại khóa học đang mở.
+  useCourseRealtime(courseId, token, () => {
+    setCourseRevision((current) => current + 1);
+    refreshTracking();
+    setToast("Khóa học vừa được cập nhật.");
+  });
+
   function refreshTracking() {
     setTrackingError("");
     setRevision((current) => current + 1);
   }
 
+  async function confirmPayment() {
+    if (!token) return;
+    setPaymentOpen(false);
+    setBusy(true);
+    setEnrolmentMessage("");
+    try {
+      await api(`/courses/${encodeURIComponent(courseId)}/enroll`, token, {
+        method: "POST",
+      }).catch((caught: unknown) => {
+        // 409 = đã ghi danh từ trước; vẫn tiếp tục đánh dấu đã thanh toán.
+        if (!(caught instanceof ApiError && caught.status === 409)) throw caught;
+      });
+      await api(`/courses/${encodeURIComponent(courseId)}/enroll/pay`, token, {
+        method: "POST",
+      });
+    } catch (caught) {
+      setEnrolmentMessage(
+        caught instanceof Error ? caught.message : "Không thể ghi danh.",
+      );
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
+    setToast("Thanh toán thành công! Khóa học đã được kích hoạt.");
+    refreshTracking();
+  }
+
   async function enrol() {
     if (!token || busy) return;
+    // Khóa có phí: mở thanh toán trước, chỉ ghi danh sau khi xác nhận thành công
+    // — tránh cấp quyền (và làm mất nút ghi danh) khi chưa thanh toán.
+    if ((course?.priceCents ?? 0) > 0) {
+      setPaymentOpen(true);
+      return;
+    }
     setBusy(true);
     setEnrolmentMessage("");
     try {
@@ -295,12 +347,33 @@ function CourseDetailContent({
                   {course.description ||
                     "Xem đề cương chi tiết và bắt đầu lộ trình học của bạn."}
                 </p>
+                <p className="mt-4 flex flex-wrap items-center gap-2 text-lg font-bold text-primary">
+                  {course.priceCents > 0
+                    ? `Học phí: ${formatVnd(course.priceCents)}`
+                    : "Miễn phí"}
+                  {course.priceCents > 0 && tracking?.progress.paid && (
+                    <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      Đã thanh toán
+                    </span>
+                  )}
+                </p>
                 <div className="mt-5 flex flex-wrap gap-2">
                   {!embedded && canLearn && tracking === null && (
                     <Button disabled={busy} onClick={enrol}>
                       {busy ? "Đang ghi danh…" : "Ghi danh khóa học"}
                     </Button>
                   )}
+                  {!embedded &&
+                    tracking &&
+                    course.priceCents > 0 &&
+                    !tracking.progress.paid && (
+                      <Button
+                        disabled={busy}
+                        onClick={() => setPaymentOpen(true)}
+                      >
+                        Thanh toán học phí
+                      </Button>
+                    )}
                   {!embedded && tracking && (
                     <Link
                       className={buttonVariants()}
@@ -490,6 +563,23 @@ function CourseDetailContent({
               session={session}
               canResolve={session.user.role !== "STUDENT"}
             />
+          )}
+          {paymentOpen && (
+            <PaymentDialog
+              courseTitle={course.title}
+              priceLabel={formatVnd(course.priceCents)}
+              payerName={session.user.fullName}
+              onSuccess={confirmPayment}
+              onClose={() => setPaymentOpen(false)}
+            />
+          )}
+          {toast && (
+            <div
+              role="status"
+              className="fixed right-5 bottom-5 z-50 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-lg"
+            >
+              {toast}
+            </div>
           )}
         </>
       )}

@@ -5,6 +5,7 @@ import Form from "next/form";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/learning-api";
+import { formatVnd } from "@/lib/format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CourseLogo } from "@/components/course-logo";
@@ -165,7 +166,9 @@ export function CourseCatalog() {
                         : "bg-primary/10 text-primary"
                     }`}
                   >
-                    {course.priceCents === 0 ? "Miễn phí" : "Có học phí"}
+                    {course.priceCents === 0
+                      ? "Miễn phí"
+                      : formatVnd(course.priceCents)}
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-5">

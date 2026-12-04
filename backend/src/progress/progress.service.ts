@@ -68,11 +68,19 @@ export class ProgressService {
   async course(
     user: AuthenticatedUser,
     courseId: string,
-  ): Promise<{ progressPct: number; lessons: LessonProgressResponse[] }> {
+  ): Promise<{
+    progressPct: number;
+    paid: boolean;
+    lessons: LessonProgressResponse[];
+  }> {
     this.catalog.assertStudent(user);
     return this.source.transaction('REPEATABLE READ', async (manager) => {
       await manager.query('SET TRANSACTION READ ONLY');
-      await this.catalog.enrolment(user.userId, courseId, manager);
+      const enrolment = await this.catalog.enrolment(
+        user.userId,
+        courseId,
+        manager,
+      );
       const lessons = await this.catalog.courseLessons(
         user.userId,
         courseId,
@@ -86,6 +94,7 @@ export class ProgressService {
                 (100 * lessons.filter((lesson) => lesson.completed).length) /
                   lessons.length,
               ),
+        paid: enrolment.paidAt != null,
         lessons: lessons.map(
           (progress) => new LessonProgressResponse(progress),
         ),

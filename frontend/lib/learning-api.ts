@@ -1,8 +1,7 @@
-export interface Session {
-  accessToken: string;
-  refreshToken: string;
-  user: { id: string; fullName: string; email: string; role: string };
-}
+import { readSession, writeSession } from "./session-store";
+import type { Session } from "./session-store";
+
+export type { Session } from "./session-store";
 
 export function canManageCourses(session: Session | null): boolean {
   return session?.user.role === "INSTRUCTOR" || session?.user.role === "ADMIN";
@@ -17,6 +16,7 @@ export interface LessonProgress {
 
 export interface CourseProgress {
   progressPct: number;
+  paid?: boolean;
   lessons: LessonProgress[];
 }
 export interface Certificate {
@@ -70,10 +70,55 @@ function isApiEnvelope(payload: unknown): payload is { data: unknown } {
   );
 }
 
-export async function api<T>(
+// Đổi access token hết hạn bằng refresh token; gộp các lần gọi song song thành một request.
+let refreshInFlight: Promise<Session | null> | null = null;
+
+async function refreshSession(): Promise<Session | null> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const session = readSession();
+      if (!session?.refreshToken) return null;
+      const response = await fetch("/api/auth/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken: session.refreshToken }),
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        writeSession(null);
+        return null;
+      }
+      const payload: unknown = await response.json().catch(() => null);
+      const next = isApiEnvelope(payload) ? (payload.data as Session) : null;
+      if (!next?.accessToken || !next.refreshToken) {
+        writeSession(null);
+        return null;
+      }
+      writeSession(next);
+      return next;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
+export function api<T>(
   path: string,
   token?: string,
   init: RequestInit = {},
+): Promise<T> {
+  return requestApi<T>(path, token, init, false);
+}
+
+async function requestApi<T>(
+  path: string,
+  token: string | undefined,
+  init: RequestInit,
+  retried: boolean,
 ): Promise<T> {
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -89,6 +134,15 @@ export async function api<T>(
   } catch {
     throw new Error("Chưa kết nối được backend. Vui lòng thử lại sau.");
   }
+
+  // Access token hết hạn: refresh rồi thử lại một lần, tránh lỗi "Unauthorized" trên UI.
+  if (response.status === 401 && token && !retried && path !== "/auth/refresh") {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      return requestApi<T>(path, refreshed.accessToken, init, true);
+    }
+  }
+
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
     if (response.status >= 500 && !payload) {
