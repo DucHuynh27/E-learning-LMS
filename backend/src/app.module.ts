@@ -13,6 +13,7 @@ import { UserModule } from './user/user.module.js';
 import { LearningModule } from './learning/learning.module.js';
 import { InstructorModule } from './instructor/instructor.module.js';
 import { StreaksModule } from './streaks/streaks.module.js';
+import { YoutubeModule } from './youtube/youtube.module.js';
 import { CoursesModule } from './courses/courses.module.js';
 import { SectionsModule } from './sections/sections.module.js';
 import { LessonsModule } from './lessons/lessons.module.js';
@@ -51,6 +52,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MediaModule,
     InstructorModule,
     StreaksModule,
+    YoutubeModule,
   ],
   controllers: [AppController],
   providers: [

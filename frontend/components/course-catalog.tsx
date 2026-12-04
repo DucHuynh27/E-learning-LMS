@@ -23,6 +23,7 @@ export interface CourseSummary {
   outcomes?: string[];
   requirements?: string[];
   targetAudience?: string[];
+  lessonCount?: number;
 }
 
 interface CatalogPage {
@@ -192,7 +193,7 @@ export function CourseCatalog() {
                       {course.title}
                     </Link>
                   </h2>
-                  {(course.level || course.category) && (
+                  {(course.level || course.category || course.lessonCount) && (
                     <p className="mb-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
                       {course.category && (
                         <span className="rounded bg-muted px-2 py-0.5">
@@ -202,6 +203,11 @@ export function CourseCatalog() {
                       {course.level && (
                         <span className="rounded bg-muted px-2 py-0.5">
                           {levelLabels[course.level] ?? course.level}
+                        </span>
+                      )}
+                      {!!course.lessonCount && (
+                        <span className="rounded bg-muted px-2 py-0.5">
+                          {course.lessonCount} bài học
                         </span>
                       )}
                     </p>

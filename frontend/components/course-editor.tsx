@@ -10,6 +10,7 @@ import { api } from "@/lib/learning-api";
 import { toCents, toVnd } from "@/lib/format";
 import { managementError } from "@/lib/course-authoring";
 import { SectionEditor, type CourseSection } from "@/components/section-editor";
+import { YoutubeImportPanel } from "@/components/youtube-import";
 
 export const courseStatuses = {
   DRAFT: "Bản nháp",
@@ -418,6 +419,12 @@ export function CourseEditor({
     );
   }
 
+  async function reloadCourse() {
+    const data = await api<CourseDetails>(`/courses/${id}`, token);
+    setCourse(data);
+    onCourseChanged();
+  }
+
   function replaceSection(
     sectionId: string,
     change: (section: CourseSection) => CourseSection,
@@ -544,6 +551,15 @@ export function CourseEditor({
             onChange={(change) => replaceSection(section.id, change)}
           />
         ))}
+        <YoutubeImportPanel
+          courseId={id}
+          token={token}
+          sections={course.sections.map((section) => ({
+            id: section.id,
+            title: section.title,
+          }))}
+          onImported={() => void reloadCourse()}
+        />
       </section>
     </div>
   );

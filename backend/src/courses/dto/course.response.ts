@@ -16,6 +16,7 @@ export interface CourseResponse {
   outcomes: string[];
   requirements: string[];
   targetAudience: string[];
+  lessonCount: number;
   instructorId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -25,7 +26,10 @@ export interface CourseDetailResponse extends CourseResponse {
   sections: SectionDetailResponse[];
 }
 
-export function toCourseResponse(course: Course): CourseResponse {
+export function toCourseResponse(
+  course: Course,
+  lessonCount = 0,
+): CourseResponse {
   return {
     id: course.id,
     title: course.title,
@@ -41,6 +45,7 @@ export function toCourseResponse(course: Course): CourseResponse {
     outcomes: course.outcomes ?? [],
     requirements: course.requirements ?? [],
     targetAudience: course.targetAudience ?? [],
+    lessonCount,
     instructorId: course.instructorId,
     createdAt: course.createdAt,
     updatedAt: course.updatedAt,

@@ -24,6 +24,11 @@ export class EnvVars {
   @IsString()
   CORS_ORIGIN?: string;
 
+  // Khoá YouTube Data API v3 để import playlist (tùy chọn; thiếu thì tính năng import báo lỗi).
+  @IsOptional()
+  @IsString()
+  YOUTUBE_API_KEY?: string;
+
   // Số hop / 'loopback' / danh sách IP tin cậy cho Express `trust proxy`.
   // Cấm `true` trần vì nó cho phép client giả X-Forwarded-For để né rate limit.
   @IsOptional()
