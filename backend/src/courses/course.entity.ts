@@ -41,6 +41,28 @@ export class Course {
   @Column({ type: 'integer', default: 0 })
   priceCents: number;
 
+  // Thông tin chi tiết bổ sung cho trang khóa học (tất cả tùy chọn).
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  level?: string | null;
+
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  language?: string | null;
+
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  category?: string | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  tags?: string[] | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  outcomes?: string[] | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  requirements?: string[] | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  targetAudience?: string[] | null;
+
   @Column({ type: 'enum', enum: CourseStatus, default: CourseStatus.DRAFT })
   status: CourseStatus;
 

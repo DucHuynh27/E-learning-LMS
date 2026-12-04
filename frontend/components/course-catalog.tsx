@@ -16,6 +16,13 @@ export interface CourseSummary {
   description: string | null;
   priceCents: number;
   thumbnailKey?: string | null;
+  level?: string | null;
+  language?: string | null;
+  category?: string | null;
+  tags?: string[];
+  outcomes?: string[];
+  requirements?: string[];
+  targetAudience?: string[];
 }
 
 interface CatalogPage {
@@ -24,6 +31,11 @@ interface CatalogPage {
 }
 
 type CatalogResult = { query: string; data?: CatalogPage; error?: string };
+export const levelLabels: Record<string, string> = {
+  BEGINNER: "Cơ bản",
+  INTERMEDIATE: "Trung cấp",
+  ADVANCED: "Nâng cao",
+};
 const topicKeywords = new Map([
   ["programming", "Lập trình"],
   ["design", "Thiết kế"],
@@ -180,6 +192,20 @@ export function CourseCatalog() {
                       {course.title}
                     </Link>
                   </h2>
+                  {(course.level || course.category) && (
+                    <p className="mb-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                      {course.category && (
+                        <span className="rounded bg-muted px-2 py-0.5">
+                          {course.category}
+                        </span>
+                      )}
+                      {course.level && (
+                        <span className="rounded bg-muted px-2 py-0.5">
+                          {levelLabels[course.level] ?? course.level}
+                        </span>
+                      )}
+                    </p>
+                  )}
                   <p className="mb-5 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">
                     {course.description || "Khám phá nội dung và lộ trình học của khóa học này."}
                   </p>

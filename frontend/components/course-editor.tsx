@@ -32,6 +32,13 @@ export interface CourseFields {
   priceCents: number;
   thumbnailKey: string | null;
   slug?: string;
+  level: string | null;
+  language: string | null;
+  category: string | null;
+  tags: string[];
+  outcomes: string[];
+  requirements: string[];
+  targetAudience: string[];
 }
 
 export function CourseForm({
@@ -83,6 +90,17 @@ export function CourseForm({
     }
     setBusy(true);
     setError("");
+    const lines = (key: string) =>
+      String(fields.get(key) ?? "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+    const commas = (key: string) =>
+      String(fields.get(key) ?? "")
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+    const text = (key: string) => String(fields.get(key) ?? "").trim();
     try {
       await onSave({
         title,
@@ -90,6 +108,13 @@ export function CourseForm({
         priceCents: paid ? toCents(priceVnd) : 0,
         thumbnailKey: thumbnailUrl.trim() || null,
         slug,
+        level: text("level") || null,
+        language: text("language") || null,
+        category: text("category") || null,
+        tags: commas("tags"),
+        outcomes: lines("outcomes"),
+        requirements: lines("requirements"),
+        targetAudience: lines("targetAudience"),
       });
     } catch (error) {
       setError(managementError(error));
@@ -159,6 +184,74 @@ export function CourseForm({
         <span className="text-right text-xs font-normal text-muted-foreground">
           {description.length}/5000 ký tự
         </span>
+      </label>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="grid gap-2 text-sm font-medium">
+          Trình độ
+          <select
+            name="level"
+            defaultValue={course?.level ?? ""}
+            className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
+          >
+            <option value="">— Chưa chọn —</option>
+            <option value="BEGINNER">Cơ bản</option>
+            <option value="INTERMEDIATE">Trung cấp</option>
+            <option value="ADVANCED">Nâng cao</option>
+          </select>
+        </label>
+        <label className="grid gap-2 text-sm font-medium">
+          Ngôn ngữ
+          <Input
+            name="language"
+            maxLength={10}
+            defaultValue={course?.language ?? "vi"}
+            placeholder="vi"
+          />
+        </label>
+        <label className="grid gap-2 text-sm font-medium">
+          Danh mục
+          <Input
+            name="category"
+            maxLength={120}
+            defaultValue={course?.category ?? ""}
+            placeholder="Lập trình"
+          />
+        </label>
+      </div>
+      <label className="grid gap-2 text-sm font-medium">
+        Thẻ (phân tách bằng dấu phẩy)
+        <Input
+          name="tags"
+          defaultValue={(course?.tags ?? []).join(", ")}
+          placeholder="javascript, web, frontend"
+        />
+      </label>
+      <label className="grid gap-2 text-sm font-medium">
+        Bạn sẽ học được gì (mỗi dòng một ý)
+        <textarea
+          className="min-h-24 rounded-lg border border-input bg-background p-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          name="outcomes"
+          defaultValue={(course?.outcomes ?? []).join("\n")}
+          placeholder={"Nắm vững nền tảng…\nXây dựng dự án thực tế…"}
+        />
+      </label>
+      <label className="grid gap-2 text-sm font-medium">
+        Yêu cầu (mỗi dòng một ý)
+        <textarea
+          className="min-h-20 rounded-lg border border-input bg-background p-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          name="requirements"
+          defaultValue={(course?.requirements ?? []).join("\n")}
+          placeholder="Biết dùng máy tính…"
+        />
+      </label>
+      <label className="grid gap-2 text-sm font-medium">
+        Phù hợp với (mỗi dòng một ý)
+        <textarea
+          className="min-h-20 rounded-lg border border-input bg-background p-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          name="targetAudience"
+          defaultValue={(course?.targetAudience ?? []).join("\n")}
+          placeholder="Người mới bắt đầu…"
+        />
       </label>
       <fieldset className="grid gap-2">
         <legend className="text-sm font-medium">Học phí</legend>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { CourseSummary } from "@/components/course-catalog";
+import { levelLabels, type CourseSummary } from "@/components/course-catalog";
 import { CourseLogo } from "@/components/course-logo";
 import { Heading } from "@/components/heading";
 import { CourseQuiz } from "@/components/course-quiz";
@@ -192,6 +192,20 @@ function CourseDetailContent({
   function refreshTracking() {
     setTrackingError("");
     setRevision((current) => current + 1);
+  }
+
+  function listBlock(title: string, items?: string[]) {
+    if (!items || items.length === 0) return null;
+    return (
+      <div className="site-panel p-5">
+        <h2 className="mb-2 font-semibold">{title}</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm leading-6 text-muted-foreground">
+          {items.map((item, index) => (
+            <li key={index}>{item}</li>
+          ))}
+        </ul>
+      </div>
+    );
   }
 
   async function confirmPayment() {
@@ -422,6 +436,42 @@ function CourseDetailContent({
               </div>
             </dl>
           </section>
+          {(course.level ||
+            course.category ||
+            course.language ||
+            (course.tags?.length ?? 0) > 0) && (
+            <section className="mb-6 flex flex-wrap gap-2 text-sm">
+              {course.level && (
+                <span className="rounded-full bg-primary/10 px-3 py-1 font-medium text-primary">
+                  {levelLabels[course.level] ?? course.level}
+                </span>
+              )}
+              {course.category && (
+                <span className="rounded-full bg-muted px-3 py-1">
+                  {course.category}
+                </span>
+              )}
+              {course.language && (
+                <span className="rounded-full bg-muted px-3 py-1">
+                  Ngôn ngữ: {course.language}
+                </span>
+              )}
+              {(course.tags ?? []).map((tag) => (
+                <span key={tag} className="rounded-full bg-muted px-3 py-1">
+                  #{tag}
+                </span>
+              ))}
+            </section>
+          )}
+          {(listBlock("Bạn sẽ học được gì", course.outcomes) ||
+            listBlock("Yêu cầu", course.requirements) ||
+            listBlock("Phù hợp với", course.targetAudience)) && (
+            <section className="mb-6 grid gap-5 sm:grid-cols-2">
+              {listBlock("Bạn sẽ học được gì", course.outcomes)}
+              {listBlock("Yêu cầu", course.requirements)}
+              {listBlock("Phù hợp với", course.targetAudience)}
+            </section>
+          )}
           {enrolmentMessage && (
             <p className="mb-6" role="status">
               {enrolmentMessage}
