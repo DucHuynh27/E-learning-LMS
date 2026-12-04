@@ -15,6 +15,8 @@ import { Catalog1794100000000 } from '../src/database/migrations/1794100000000-C
 import { CreateQnaAndNotifications1795083911581 } from '../src/database/migrations/1795083911581-CreateQnaAndNotifications.js';
 import { LinkLearningToCatalog1795200000000 } from '../src/database/migrations/1795200000000-LinkLearningToCatalog.js';
 import { AddLessonTheory1795300000000 } from '../src/database/migrations/1795300000000-AddLessonTheory.js';
+import { AddEnrolmentPaidAt1795400000000 } from '../src/database/migrations/1795400000000-AddEnrolmentPaidAt.js';
+import { AddCourseDetails1795500000000 } from '../src/database/migrations/1795500000000-AddCourseDetails.js';
 import { Role, User } from '../src/user/user.entity.js';
 
 describe('Learning with the migrated Catalog (e2e)', () => {
@@ -42,6 +44,8 @@ describe('Learning with the migrated Catalog (e2e)', () => {
         CreateQnaAndNotifications1795083911581,
         LinkLearningToCatalog1795200000000,
         AddLessonTheory1795300000000,
+        AddEnrolmentPaidAt1795400000000,
+        AddCourseDetails1795500000000,
       ],
     });
     await source.initialize();

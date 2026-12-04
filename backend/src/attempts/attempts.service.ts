@@ -81,7 +81,7 @@ export class AttemptsService {
     return this.source.transaction(async (manager) => {
       const lesson = await this.catalog.lesson(lessonId, manager);
       this.catalog.assertPublished(lesson);
-      await this.catalog.enrolment(user.userId, lesson.courseId, manager, true);
+      await this.catalog.enrolment(user.userId, lesson.courseId, manager, true, true);
       const quiz = await this.quizzes.forLesson(manager, lesson.id, true);
       const repository = manager.getRepository(QuizAttempt);
       const count = await repository.countBy({
@@ -154,7 +154,7 @@ export class AttemptsService {
         .findOneByOrFail({ id: attempt.quizId });
       const lesson = await this.catalog.lesson(quiz.lessonId, manager);
       this.catalog.assertPublished(lesson);
-      await this.catalog.enrolment(user.userId, lesson.courseId, manager, true);
+      await this.catalog.enrolment(user.userId, lesson.courseId, manager, true, true);
       const now = await this.databaseTime(manager);
       if (expired(attempt, quiz, now))
         throw new BadRequestException('The quiz time limit has expired');

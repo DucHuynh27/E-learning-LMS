@@ -18,6 +18,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { configureApp } from '../bootstrap.js';
 import { HealthService } from '../health/health.service.js';
 import { Role, User } from '../user/user.entity.js';
+import { EnrolmentsModule } from '../enrolments/enrolments.module.js';
 import { LearningModule } from './learning.module.js';
 import {
   createHttpTestDatabase,
@@ -96,6 +97,7 @@ describe(
           HttpTestDatabaseModule.register(source),
           AuthModule,
           LearningModule,
+          EnrolmentsModule,
         ],
       })
         .overrideProvider(HealthService)
@@ -196,6 +198,34 @@ describe(
         .post(`/v1/lessons/${lessons[0]}/quiz/attempts`)
         .set('Authorization', bearer(student))
         .expect(201);
+
+    it('chặn học khóa có phí khi chưa thanh toán và mở sau khi trả', async () => {
+      await source.query(
+        'UPDATE "courses" SET "priceCents" = 100000 WHERE "id" = $1',
+        [courseId],
+      );
+      const path = `/v1/lessons/${lessons[0]}/progress`;
+      await server()
+        .patch(path)
+        .set('Authorization', bearer(student))
+        .send({ watchedSec: 90 })
+        .expect(403);
+      await server()
+        .post(`/v1/lessons/${lessons[0]}/quiz/attempts`)
+        .set('Authorization', bearer(student))
+        .expect(403);
+
+      await server()
+        .post(`/v1/courses/${courseId}/enroll/pay`)
+        .set('Authorization', bearer(student))
+        .expect(201);
+
+      await server()
+        .patch(path)
+        .set('Authorization', bearer(student))
+        .send({ watchedSec: 90 })
+        .expect(200);
+    });
 
     it('enforces JWT and role guards before progress is written', async () => {
       const path = `/v1/lessons/${lessons[0]}/progress`;

@@ -22,6 +22,7 @@ import { toSectionResponse } from '../sections/dto/section.response.js';
 import { slugify } from './slug.util.js';
 import { Role } from '../user/user.entity.js';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
+import { WsGateway } from '../realtime/ws.gateway.js';
 
 @Injectable()
 export class CoursesService {
@@ -32,6 +33,7 @@ export class CoursesService {
     private readonly sectionRepo: Repository<Section>,
     @InjectRepository(Lesson)
     private readonly lessonRepo: Repository<Lesson>,
+    private readonly wsGateway: WsGateway,
   ) {}
 
   async create(
@@ -52,6 +54,13 @@ export class CoursesService {
       description: dto.description ?? null,
       thumbnailKey: dto.thumbnailKey ?? null,
       priceCents: dto.priceCents ?? 0,
+      level: dto.level ?? null,
+      language: dto.language ?? null,
+      category: dto.category ?? null,
+      tags: dto.tags ?? [],
+      outcomes: dto.outcomes ?? [],
+      requirements: dto.requirements ?? [],
+      targetAudience: dto.targetAudience ?? [],
       status: CourseStatus.DRAFT,
       instructorId,
     });
@@ -183,8 +192,17 @@ export class CoursesService {
     if (dto.description !== undefined) course.description = dto.description;
     if (dto.priceCents !== undefined) course.priceCents = dto.priceCents;
     if (dto.thumbnailKey !== undefined) course.thumbnailKey = dto.thumbnailKey;
+    if (dto.level !== undefined) course.level = dto.level;
+    if (dto.language !== undefined) course.language = dto.language;
+    if (dto.category !== undefined) course.category = dto.category;
+    if (dto.tags !== undefined) course.tags = dto.tags;
+    if (dto.outcomes !== undefined) course.outcomes = dto.outcomes;
+    if (dto.requirements !== undefined) course.requirements = dto.requirements;
+    if (dto.targetAudience !== undefined)
+      course.targetAudience = dto.targetAudience;
 
     const saved = await this.courseRepo.save(course);
+    await this.notifyCourseChanged(id, 'updated');
     return toCourseResponse(saved);
   }
 
@@ -208,6 +226,8 @@ export class CoursesService {
       }
       throw error;
     }
+
+    await this.notifyCourseChanged(id, 'deleted');
   }
 
   async publish(id: string, user: AuthenticatedUser): Promise<CourseResponse> {
@@ -238,6 +258,7 @@ export class CoursesService {
 
     course.status = CourseStatus.PUBLISHED;
     const saved = await this.courseRepo.save(course);
+    await this.notifyCourseChanged(id, 'published');
     return toCourseResponse(saved);
   }
 
@@ -254,7 +275,16 @@ export class CoursesService {
 
     course.status = CourseStatus.DRAFT;
     const saved = await this.courseRepo.save(course);
+    await this.notifyCourseChanged(id, 'unpublished');
     return toCourseResponse(saved);
+  }
+
+  // Học viên đang mở khóa học sẽ tự tải lại khi giảng viên đổi nội dung.
+  private notifyCourseChanged(courseId: string, reason: string): Promise<void> {
+    return this.wsGateway.emitToCourse(courseId, 'course.changed', {
+      courseId,
+      reason,
+    });
   }
 
   private assertCourseOwner(course: Course, user: AuthenticatedUser): void {

@@ -12,6 +12,7 @@ import { UpdateLessonDto } from './dto/update-lesson.dto.js';
 import { LessonResponse, toLessonResponse } from './dto/lesson.response.js';
 import { Role } from '../user/user.entity.js';
 import type { AuthenticatedUser } from '../auth/interfaces/jwt-payload.interface.js';
+import { WsGateway } from '../realtime/ws.gateway.js';
 
 @Injectable()
 export class LessonsService {
@@ -20,7 +21,15 @@ export class LessonsService {
     private readonly lessonRepo: Repository<Lesson>,
     @InjectRepository(Section)
     private readonly sectionRepo: Repository<Section>,
+    private readonly wsGateway: WsGateway,
   ) {}
+
+  private notifyCourseChanged(courseId: string, reason: string): Promise<void> {
+    return this.wsGateway.emitToCourse(courseId, 'course.changed', {
+      courseId,
+      reason,
+    });
+  }
 
   async create(
     sectionId: string,
@@ -58,6 +67,7 @@ export class LessonsService {
     });
 
     const saved = await this.lessonRepo.save(lesson);
+    await this.notifyCourseChanged(section.courseId, 'lesson.created');
     return toLessonResponse(saved);
   }
 
@@ -85,6 +95,7 @@ export class LessonsService {
     if (dto.isPublished !== undefined) lesson.isPublished = dto.isPublished;
 
     const saved = await this.lessonRepo.save(lesson);
+    await this.notifyCourseChanged(lesson.section.courseId, 'lesson.updated');
     return toLessonResponse(saved);
   }
 
@@ -101,6 +112,7 @@ export class LessonsService {
     this.assertOwner(lesson.section.course.instructorId, user);
 
     await this.lessonRepo.remove(lesson);
+    await this.notifyCourseChanged(lesson.section.courseId, 'lesson.deleted');
   }
 
   private assertOwner(instructorId: string, user: AuthenticatedUser): void {

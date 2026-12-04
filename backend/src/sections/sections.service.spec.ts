@@ -5,6 +5,7 @@ import { Course } from '../courses/course.entity.js';
 import { Role } from '../user/user.entity.js';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { Repository } from 'typeorm';
+import type { WsGateway } from '../realtime/ws.gateway.js';
 
 describe('SectionsService', () => {
   let service: SectionsService;
@@ -56,6 +57,7 @@ describe('SectionsService', () => {
     service = new SectionsService(
       sectionRepo as Repository<Section>,
       courseRepo as Repository<Course>,
+      { emitToCourse: vi.fn().mockResolvedValue(undefined) } as unknown as WsGateway,
     );
   });
 

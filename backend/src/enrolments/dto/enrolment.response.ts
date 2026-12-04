@@ -9,6 +9,8 @@ export interface EnrolmentResponse {
   progressPct: number;
   enrolledAt: Date;
   completedAt: Date | null;
+  paidAt: Date | null;
+  paid: boolean;
   course: { title: string; status: CourseStatus } | null;
 }
 
@@ -21,6 +23,8 @@ export function toEnrolmentResponse(enrolment: Enrolment): EnrolmentResponse {
     progressPct: enrolment.progressPct,
     enrolledAt: enrolment.enrolledAt,
     completedAt: enrolment.completedAt ?? null,
+    paidAt: enrolment.paidAt ?? null,
+    paid: Boolean(enrolment.paidAt),
     course: enrolment.course
       ? {
           title: enrolment.course.title,

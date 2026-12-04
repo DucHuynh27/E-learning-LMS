@@ -26,6 +26,8 @@ export interface LearningEnrolment {
   id: string;
   status: string;
   progressPct: number;
+  paidAt: Date | null;
+  priceCents: number;
 }
 
 export interface CourseLessonProgressRow {
@@ -111,6 +113,7 @@ export class CatalogAccess {
     courseId: string,
     manager: EntityManager,
     lock = false,
+    requirePaid = false,
   ): Promise<LearningEnrolment> {
     const query = manager
       .getRepository(Enrolment)
@@ -120,6 +123,8 @@ export class CatalogAccess {
         'e.id AS "id"',
         'e.status AS "status"',
         'e.progressPct AS "progressPct"',
+        'e."paidAt" AS "paidAt"',
+        'c."priceCents" AS "priceCents"',
       ])
       .where('e.userId = :userId AND e.courseId = :courseId', {
         userId,
@@ -134,6 +139,11 @@ export class CatalogAccess {
     const enrolment = await this.run(() => query.getRawOne<LearningEnrolment>());
     if (!enrolment)
       throw new ForbiddenException('An active enrolment is required');
+    // Khóa có phí mà chưa thanh toán thì không cho học (chỉ chặn thao tác học,
+    // không chặn việc đọc tiến độ để còn biết trạng thái thanh toán).
+    if (requirePaid && enrolment.priceCents > 0 && enrolment.paidAt == null) {
+      throw new ForbiddenException('Course payment required');
+    }
     return enrolment;
   }
 

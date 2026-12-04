@@ -8,6 +8,12 @@ import { RedisThrottlerStorage } from './throttler-redis.storage.js';
 // Ngưỡng mặc định cho toàn API: rộng rãi để không chặn nhầm luồng học bình thường.
 export const GLOBAL_THROTTLE = { ttl: 60_000, limit: 100 } as const;
 
+// Lớp chặn theo IP chạy TRƯỚC auth (không biết người dùng): rộng, chỉ để chặn flood ẩn danh.
+export const GLOBAL_IP_THROTTLE = { ttl: 60_000, limit: 300 } as const;
+
+// Quản lý quiz (tạo/thay) — thao tác của giảng viên, không cần tần suất cao.
+export const QUIZ_MANAGE_THROTTLE = { ttl: 60_000, limit: 30 } as const;
+
 // Login siết chặt hơn hẳn để chặn dò mật khẩu (brute force).
 export const LOGIN_THROTTLE = { ttl: 60_000, limit: 5 } as const;
 

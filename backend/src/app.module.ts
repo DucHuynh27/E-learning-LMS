@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { IpThrottleGuard } from './common/guards/ip-throttle.guard.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AppDataSource } from './database/data-source.js';
@@ -9,6 +11,8 @@ import { validateEnv } from './config/env.validation.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UserModule } from './user/user.module.js';
 import { LearningModule } from './learning/learning.module.js';
+import { InstructorModule } from './instructor/instructor.module.js';
+import { StreaksModule } from './streaks/streaks.module.js';
 import { CoursesModule } from './courses/courses.module.js';
 import { SectionsModule } from './sections/sections.module.js';
 import { LessonsModule } from './lessons/lessons.module.js';
@@ -45,8 +49,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     QnaModule,
     NotificationModule,
     MediaModule,
+    InstructorModule,
+    StreaksModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Chạy trước auth guard (guard module cha chạy trước module con): chặn flood theo IP.
+    { provide: APP_GUARD, useClass: IpThrottleGuard },
+  ],
 })
 export class AppModule {}

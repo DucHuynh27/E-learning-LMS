@@ -66,6 +66,27 @@ export class EnrolmentsService {
     }
   }
 
+  async markPaid(
+    courseId: string,
+    user: AuthenticatedUser,
+  ): Promise<EnrolmentResponse> {
+    const enrolment = await this.enrolmentRepo.findOne({
+      where: { courseId, userId: user.userId },
+    });
+
+    if (!enrolment) {
+      throw new NotFoundException('Enrolment not found');
+    }
+
+    // Idempotent: gọi lại nhiều lần không đổi mốc thời gian thanh toán.
+    if (!enrolment.paidAt) {
+      enrolment.paidAt = new Date();
+      await this.enrolmentRepo.save(enrolment);
+    }
+
+    return toEnrolmentResponse(enrolment);
+  }
+
   async findMyEnrolments(
     user: AuthenticatedUser,
     query: EnrolmentQueryDto,

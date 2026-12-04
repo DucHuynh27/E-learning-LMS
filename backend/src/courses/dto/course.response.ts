@@ -9,6 +9,13 @@ export interface CourseResponse {
   priceCents: number;
   status: CourseStatus;
   thumbnailKey: string | null;
+  level: string | null;
+  language: string | null;
+  category: string | null;
+  tags: string[];
+  outcomes: string[];
+  requirements: string[];
+  targetAudience: string[];
   instructorId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -27,6 +34,13 @@ export function toCourseResponse(course: Course): CourseResponse {
     priceCents: course.priceCents,
     status: course.status,
     thumbnailKey: course.thumbnailKey ?? null,
+    level: course.level ?? null,
+    language: course.language ?? null,
+    category: course.category ?? null,
+    tags: course.tags ?? [],
+    outcomes: course.outcomes ?? [],
+    requirements: course.requirements ?? [],
+    targetAudience: course.targetAudience ?? [],
     instructorId: course.instructorId,
     createdAt: course.createdAt,
     updatedAt: course.updatedAt,

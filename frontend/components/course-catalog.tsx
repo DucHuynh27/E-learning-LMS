@@ -5,6 +5,7 @@ import Form from "next/form";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/learning-api";
+import { formatVnd } from "@/lib/format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CourseLogo } from "@/components/course-logo";
@@ -15,6 +16,13 @@ export interface CourseSummary {
   description: string | null;
   priceCents: number;
   thumbnailKey?: string | null;
+  level?: string | null;
+  language?: string | null;
+  category?: string | null;
+  tags?: string[];
+  outcomes?: string[];
+  requirements?: string[];
+  targetAudience?: string[];
 }
 
 interface CatalogPage {
@@ -23,6 +31,11 @@ interface CatalogPage {
 }
 
 type CatalogResult = { query: string; data?: CatalogPage; error?: string };
+export const levelLabels: Record<string, string> = {
+  BEGINNER: "Cơ bản",
+  INTERMEDIATE: "Trung cấp",
+  ADVANCED: "Nâng cao",
+};
 const topicKeywords = new Map([
   ["programming", "Lập trình"],
   ["design", "Thiết kế"],
@@ -165,7 +178,9 @@ export function CourseCatalog() {
                         : "bg-primary/10 text-primary"
                     }`}
                   >
-                    {course.priceCents === 0 ? "Miễn phí" : "Có học phí"}
+                    {course.priceCents === 0
+                      ? "Miễn phí"
+                      : formatVnd(course.priceCents)}
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-5">
@@ -177,6 +192,20 @@ export function CourseCatalog() {
                       {course.title}
                     </Link>
                   </h2>
+                  {(course.level || course.category) && (
+                    <p className="mb-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                      {course.category && (
+                        <span className="rounded bg-muted px-2 py-0.5">
+                          {course.category}
+                        </span>
+                      )}
+                      {course.level && (
+                        <span className="rounded bg-muted px-2 py-0.5">
+                          {levelLabels[course.level] ?? course.level}
+                        </span>
+                      )}
+                    </p>
+                  )}
                   <p className="mb-5 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">
                     {course.description || "Khám phá nội dung và lộ trình học của khóa học này."}
                   </p>

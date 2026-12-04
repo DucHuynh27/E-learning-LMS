@@ -7,6 +7,7 @@ import { CourseLogo } from "@/components/course-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/learning-api";
+import { toCents, toVnd } from "@/lib/format";
 import { managementError } from "@/lib/course-authoring";
 import { SectionEditor, type CourseSection } from "@/components/section-editor";
 
@@ -31,6 +32,13 @@ export interface CourseFields {
   priceCents: number;
   thumbnailKey: string | null;
   slug?: string;
+  level: string | null;
+  language: string | null;
+  category: string | null;
+  tags: string[];
+  outcomes: string[];
+  requirements: string[];
+  targetAudience: string[];
 }
 
 export function CourseForm({
@@ -49,7 +57,7 @@ export function CourseForm({
   );
   const [paid, setPaid] = useState((course?.priceCents ?? 0) > 0);
   const [priceInput, setPriceInput] = useState(
-    course?.priceCents ? String(course.priceCents) : "",
+    course?.priceCents ? String(toVnd(course.priceCents)) : "",
   );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -58,7 +66,7 @@ export function CourseForm({
     const fields = new FormData(event.currentTarget);
     const title = String(fields.get("title")).trim();
     const slug = course ? String(fields.get("slug")).trim() : undefined;
-    const priceCents = paid ? Number(priceInput) : 0;
+    const priceVnd = paid ? Number(priceInput) : 0;
     if (!title) {
       setError("Nhập tên khóa học.");
       return;
@@ -76,22 +84,37 @@ export function CourseForm({
         return;
       }
     }
-    if (
-      paid &&
-      (!Number.isSafeInteger(priceCents) || priceCents <= 0)
-    ) {
-      setError("Nhập mức học phí lớn hơn 0.");
+    if (paid && (!Number.isSafeInteger(priceVnd) || priceVnd <= 0)) {
+      setError("Nhập mức học phí (VNĐ) lớn hơn 0.");
       return;
     }
     setBusy(true);
     setError("");
+    const lines = (key: string) =>
+      String(fields.get(key) ?? "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+    const commas = (key: string) =>
+      String(fields.get(key) ?? "")
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+    const text = (key: string) => String(fields.get(key) ?? "").trim();
     try {
       await onSave({
         title,
         description: String(fields.get("description")).trim(),
-        priceCents,
+        priceCents: paid ? toCents(priceVnd) : 0,
         thumbnailKey: thumbnailUrl.trim() || null,
         slug,
+        level: text("level") || null,
+        language: text("language") || null,
+        category: text("category") || null,
+        tags: commas("tags"),
+        outcomes: lines("outcomes"),
+        requirements: lines("requirements"),
+        targetAudience: lines("targetAudience"),
       });
     } catch (error) {
       setError(managementError(error));
@@ -162,6 +185,74 @@ export function CourseForm({
           {description.length}/5000 ký tự
         </span>
       </label>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="grid gap-2 text-sm font-medium">
+          Trình độ
+          <select
+            name="level"
+            defaultValue={course?.level ?? ""}
+            className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
+          >
+            <option value="">— Chưa chọn —</option>
+            <option value="BEGINNER">Cơ bản</option>
+            <option value="INTERMEDIATE">Trung cấp</option>
+            <option value="ADVANCED">Nâng cao</option>
+          </select>
+        </label>
+        <label className="grid gap-2 text-sm font-medium">
+          Ngôn ngữ
+          <Input
+            name="language"
+            maxLength={10}
+            defaultValue={course?.language ?? "vi"}
+            placeholder="vi"
+          />
+        </label>
+        <label className="grid gap-2 text-sm font-medium">
+          Danh mục
+          <Input
+            name="category"
+            maxLength={120}
+            defaultValue={course?.category ?? ""}
+            placeholder="Lập trình"
+          />
+        </label>
+      </div>
+      <label className="grid gap-2 text-sm font-medium">
+        Thẻ (phân tách bằng dấu phẩy)
+        <Input
+          name="tags"
+          defaultValue={(course?.tags ?? []).join(", ")}
+          placeholder="javascript, web, frontend"
+        />
+      </label>
+      <label className="grid gap-2 text-sm font-medium">
+        Bạn sẽ học được gì (mỗi dòng một ý)
+        <textarea
+          className="min-h-24 rounded-lg border border-input bg-background p-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          name="outcomes"
+          defaultValue={(course?.outcomes ?? []).join("\n")}
+          placeholder={"Nắm vững nền tảng…\nXây dựng dự án thực tế…"}
+        />
+      </label>
+      <label className="grid gap-2 text-sm font-medium">
+        Yêu cầu (mỗi dòng một ý)
+        <textarea
+          className="min-h-20 rounded-lg border border-input bg-background p-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          name="requirements"
+          defaultValue={(course?.requirements ?? []).join("\n")}
+          placeholder="Biết dùng máy tính…"
+        />
+      </label>
+      <label className="grid gap-2 text-sm font-medium">
+        Phù hợp với (mỗi dòng một ý)
+        <textarea
+          className="min-h-20 rounded-lg border border-input bg-background p-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          name="targetAudience"
+          defaultValue={(course?.targetAudience ?? []).join("\n")}
+          placeholder="Người mới bắt đầu…"
+        />
+      </label>
       <fieldset className="grid gap-2">
         <legend className="text-sm font-medium">Học phí</legend>
         <div className="flex flex-wrap gap-2">
@@ -184,13 +275,13 @@ export function CourseForm({
         </div>
         {paid ? (
           <label className="grid max-w-64 gap-2 text-sm font-medium">
-            Mức học phí (cent)
+            Mức học phí (VNĐ)
             <Input
-              name="priceCents"
+              name="priceVnd"
               type="number"
               required
               min={1}
-              max={2147483647}
+              max={21474836}
               step={1}
               value={priceInput}
               onChange={(event) => setPriceInput(event.target.value)}
