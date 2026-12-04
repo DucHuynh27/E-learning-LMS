@@ -126,11 +126,32 @@ export class CoursesService {
     qb.skip((page - 1) * limit).take(limit);
 
     const [items, total] = await qb.getManyAndCount();
+    const counts = await this.lessonCounts(items.map((course) => course.id));
 
     return {
-      items: items.map(toCourseResponse),
+      items: items.map((course) =>
+        toCourseResponse(course, counts.get(course.id) ?? 0),
+      ),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
+  }
+
+  // Số bài học mỗi khóa (đếm tất cả lesson trong mọi section).
+  private async lessonCounts(
+    courseIds: string[],
+  ): Promise<Map<string, number>> {
+    if (courseIds.length === 0) return new Map();
+    const rows = await this.source.query<
+      { courseId: string; count: number }[]
+    >(
+      `SELECT s."courseId" AS "courseId", count(l."id")::int AS "count"
+         FROM "sections" s
+         LEFT JOIN "lessons" l ON l."sectionId" = s."id"
+        WHERE s."courseId" = ANY($1)
+        GROUP BY s."courseId"`,
+      [courseIds],
+    );
+    return new Map(rows.map((row) => [row.courseId, row.count]));
   }
 
   async findOne(
@@ -172,8 +193,13 @@ export class CoursesService {
       }),
     }));
 
+    const lessonTotal = sections.reduce(
+      (total, section) => total + section.lessons.length,
+      0,
+    );
+
     return {
-      ...toCourseResponse(course),
+      ...toCourseResponse(course, lessonTotal),
       sections,
     };
   }
