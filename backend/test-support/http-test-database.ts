@@ -47,7 +47,9 @@ export async function createHttpTestDatabase(): Promise<DataSource> {
         "content" text, "position" integer NOT NULL, "durationSec" integer NOT NULL, "isPublished" boolean NOT NULL);
       CREATE TABLE "enrolments" ("id" uuid PRIMARY KEY DEFAULT gen_random_uuid(), "userId" uuid NOT NULL REFERENCES "users"("id"),
         "courseId" uuid NOT NULL REFERENCES "courses"("id") ON DELETE CASCADE, "status" "fixture_enrolment_status" NOT NULL DEFAULT 'ACTIVE',
-        "progressPct" integer NOT NULL DEFAULT 0, "completedAt" timestamptz, "paidAt" timestamptz, UNIQUE ("userId", "courseId"));
+        "progressPct" integer NOT NULL DEFAULT 0, "completedAt" timestamptz, "paidAt" timestamptz,
+        "enrolledAt" timestamptz NOT NULL DEFAULT now(), "createdAt" timestamptz NOT NULL DEFAULT now(),
+        "updatedAt" timestamptz NOT NULL DEFAULT now(), UNIQUE ("userId", "courseId"));
     `);
     await source.runMigrations({ transaction: 'all' });
     return source;
