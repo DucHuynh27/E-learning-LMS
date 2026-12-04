@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Pencil, Plus } from "lucide-react";
+import { BookOpen, Pencil, Plus, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/session-provider";
+import { CourseStudents } from "@/components/course-students";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, canManageCourses } from "@/lib/learning-api";
 import { managementError } from "@/lib/course-authoring";
@@ -71,6 +72,7 @@ function ManagementWorkspace({
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [selectedId, setSelectedId] = useState<string>();
+  const [studentsId, setStudentsId] = useState<string>();
   const [adding, setAdding] = useState(false);
   const [result, setResult] = useState<{
     page: number;
@@ -151,18 +153,30 @@ function ManagementWorkspace({
             {data.items.map((course) => (
               <li key={course.id} className={`rounded-xl border p-3 ${selectedId === course.id ? "border-primary/40 bg-primary/[0.04]" : "border-border"}`}>
                 <p className="break-words text-sm font-semibold">{course.title}</p>
-                <div className="mt-2 flex items-center justify-between gap-2">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs text-muted-foreground">{courseStatuses[course.status]}</span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={selectedId === course.id ? "default" : "outline"}
-                    aria-label={`Chỉnh sửa khóa học ${course.title}`}
-                    onClick={() => { setSelectedId(course.id); setAdding(false); }}
-                  >
-                    <Pencil className="size-3.5" aria-hidden="true" />
-                    Chỉnh sửa
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={studentsId === course.id ? "default" : "outline"}
+                      aria-label={`Xem học viên khóa học ${course.title}`}
+                      onClick={() => { setStudentsId(course.id); setSelectedId(undefined); setAdding(false); }}
+                    >
+                      <Users className="size-3.5" aria-hidden="true" />
+                      Học viên
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={selectedId === course.id ? "default" : "outline"}
+                      aria-label={`Chỉnh sửa khóa học ${course.title}`}
+                      onClick={() => { setSelectedId(course.id); setStudentsId(undefined); setAdding(false); }}
+                    >
+                      <Pencil className="size-3.5" aria-hidden="true" />
+                      Chỉnh sửa
+                    </Button>
+                  </div>
                 </div>
               </li>
             ))}
@@ -194,7 +208,9 @@ function ManagementWorkspace({
           </nav>
         )}
       </aside>
-      {selectedId ? (
+      {studentsId ? (
+        <CourseStudents key={studentsId} courseId={studentsId} token={token} />
+      ) : selectedId ? (
         <CourseEditor
           key={selectedId}
           id={selectedId}
